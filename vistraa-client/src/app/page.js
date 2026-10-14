@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import axios from 'axios';
 import Garment3DOverlay from '../components/Garment3DOverlay';
 import CartDrawer from '../components/CartDrawer';
 import { Sparkles, ShoppingCart } from 'lucide-react';
@@ -19,36 +20,55 @@ export default function Home() {
   const [activePalette, setActivePalette] = useState(['#0077B6', '#00B4D8', '#90E0EF']);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // AI Sentiment Analysis Handler
-  const handleGeneratePattern = (e) => {
+  const AI_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_AI_URL || 'https://vistraa-ai-service.onrender.com/api/v1';
+
+  // Live AI Sentiment Analysis Handler
+  const handleGeneratePattern = async (e) => {
     e.preventDefault();
     if (!promptText.trim()) return;
 
     setIsGenerating(true);
 
-    setTimeout(() => {
+    try {
+      // Direct call to Live Python FastAPI Microservice
+      const response = await axios.post(`${AI_BASE_URL}/ai/analyze`, {
+        text: promptText,
+        prompt: promptText
+      });
+
+      const data = response.data;
+      if (data) {
+        setDetectedSentiment(data.sentiment || 'ENERGETIC');
+        setConfidence(Math.floor((data.confidence || 0.9) * 100));
+        setEnrichedPrompt(`"Generative woven silk fabric texture based on mood '${data.sentiment}': ${promptText}"`);
+        if (data.recommended_color_palette && data.recommended_color_palette.length > 0) {
+          setActivePalette(data.recommended_color_palette);
+        }
+      }
+    } catch (error) {
+      console.error('Error connecting to FastAPI microservice, using fallback logic:', error);
+
+      // Fallback local calculation
       const text = promptText.toLowerCase();
       let sentiment = 'CALM';
       let palette = ['#0077B6', '#00B4D8', '#90E0EF'];
-      let conf = Math.floor(Math.random() * 15) + 80; // 80-95%
+      let conf = Math.floor(Math.random() * 15) + 80;
 
-      if (text.includes('fire') || text.includes('energetic') || text.includes('sun') || text.includes('red') || text.includes('warm')) {
+      if (text.includes('fire') || text.includes('energetic') || text.includes('sun') || text.includes('red')) {
         sentiment = 'ENERGETIC';
         palette = ['#FF5733', '#FFC300', '#DAF7A6'];
-      } else if (text.includes('dark') || text.includes('mystery') || text.includes('purple') || text.includes('night')) {
+      } else if (text.includes('dark') || text.includes('mystery') || text.includes('purple')) {
         sentiment = 'MYSTERIOUS';
         palette = ['#4A0E17', '#7B2CBF', '#E0AAFF'];
-      } else if (text.includes('neon') || text.includes('cyber') || text.includes('vibrant') || text.includes('zap')) {
-        sentiment = 'CREATIVE';
-        palette = ['#FF007F', '#7F00FF', '#00FFFF'];
       }
 
       setDetectedSentiment(sentiment);
       setConfidence(conf);
       setEnrichedPrompt(`"Generative woven silk fabric texture based on mood '${sentiment}': ${promptText}"`);
       setActivePalette(palette);
+    } finally {
       setIsGenerating(false);
-    }, 500);
+    }
   };
 
   const handleAddToCart = (item) => {
