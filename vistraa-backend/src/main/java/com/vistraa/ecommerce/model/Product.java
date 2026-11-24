@@ -36,4 +36,14 @@ public class Product {
 
     // Fixed: Missing field required by ProductRepository.findBySentimentTag
     private String sentimentTag;
+
+    @Builder.Default
+    private String availableSizes = "S,M,L,XL";
+
+    @Builder.Default
+    private String fabricOptions = "Organic Cotton,Mulberry Silk,Heavy Fleece";
+
+    @Builder.Default
+    private String meshType = "tshirt";
+
 }
