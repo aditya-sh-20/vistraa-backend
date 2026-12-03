@@ -8,9 +8,9 @@ const FALLBACK_PRODUCTS = [
   {
     id: 1,
     name: 'Vistraa Aura Oversized Tee',
-    description: 'AI-dyed breathable streetwear t-shirt adapted to your emotional palette.',
     category: 'T-SHIRT',
     price: 129.0,
+    description: 'AI-dyed breathable streetwear t-shirt adapted to your emotional palette.',
     availableSizes: 'S,M,L,XL',
     fabricOptions: 'Organic Cotton,Supima Jersey,Bamboo Blend',
     meshType: 'tshirt',
@@ -18,9 +18,9 @@ const FALLBACK_PRODUCTS = [
   {
     id: 2,
     name: 'Vistraa Nebula Heavyweight Hoodie',
-    description: '450 GSM luxury French terry hoodie with dynamic generative back-print.',
     category: 'HOODIE',
     price: 189.0,
+    description: '450 GSM luxury French terry hoodie with dynamic generative weave.',
     availableSizes: 'S,M,L,XL',
     fabricOptions: 'Heavy Fleece,Brushed Cotton,Recycled Poly-Cotton',
     meshType: 'hoodie',
@@ -28,11 +28,11 @@ const FALLBACK_PRODUCTS = [
   {
     id: 3,
     name: 'Vistraa Ethereal Drape Saree',
-    description: 'Bespoke 6-yard fluid drape synthesized with affective color gradients.',
     category: 'SAREE',
     price: 249.0,
-    availableSizes: 'Free Size',
-    fabricOptions: 'Mulberry Silk,Chanderi Georgette,Organza Weave',
+    description: 'Bespoke 6-yard fluid drape synthesized with affective color gradients.',
+    availableSizes: 'FREE SIZE',
+    fabricOptions: 'Mulberry Silk,Georgette Crepe,Organza Weave',
     meshType: 'saree',
   },
 ];
@@ -49,7 +49,7 @@ export default function ProductCatalog({
   onAddToCart,
 }) {
   const [products, setProducts] = useState(FALLBACK_PRODUCTS);
-  const [loading, setLoading] = useState(true);
+  const [catalogStatus, setCatalogStatus] = useState('Studio Catalog Ready');
 
   useEffect(() => {
     let mounted = true;
@@ -57,14 +57,15 @@ export default function ProductCatalog({
       .then((data) => {
         if (mounted && Array.isArray(data) && data.length > 0) {
           setProducts(data);
-          onSelectProduct(data[0]);
+          setCatalogStatus('Live Cloud Synced');
         }
       })
-      .catch(() => {})
-      .finally(() => {
-        if (mounted) setLoading(false);
+      .catch(() => {
+        if (mounted) setCatalogStatus('Studio Catalog Ready');
       });
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const current = selectedProduct || products[0];
@@ -73,10 +74,10 @@ export default function ProductCatalog({
 
   const handleCardSelect = (prod) => {
     onSelectProduct(prod);
-    const prodSizes = (prod.availableSizes || 'M').split(',');
-    const prodFabrics = (prod.fabricOptions || 'Organic Cotton').split(',');
-    onSelectSize(prodSizes[0].trim());
-    onSelectFabric(prodFabrics[0].trim());
+    const nextSizes = (prod.availableSizes || 'M').split(',').map((s) => s.trim());
+    const nextFabrics = (prod.fabricOptions || 'Organic Cotton').split(',').map((f) => f.trim());
+    onSelectSize(nextSizes.includes('M') ? 'M' : nextSizes[0]);
+    onSelectFabric(nextFabrics[0]);
   };
 
   return (
@@ -86,59 +87,64 @@ export default function ProductCatalog({
           <Shirt className="w-5 h-5 text-teal-400" />
           <h2 className="text-base font-bold text-slate-100">Vistraa Garment Studio Catalog</h2>
         </div>
-        <span className="text-[11px] px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30 font-medium">
-          {loading ? 'Syncing Catalog...' : 'Live Studio Inventory'}
+        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30">
+          {catalogStatus}
         </span>
       </div>
 
+      {/* Silhouette Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {products.map((prod) => {
-          const isSelected = current.id === prod.id || current.name === prod.name;
+          const isSelected = current.id === prod.id;
           return (
             <button
-              key={prod.id || prod.name}
+              key={prod.id}
               type="button"
               onClick={() => handleCardSelect(prod)}
-              className={`text-left p-4 rounded-xl border transition-all flex flex-col justify-between ${
+              className={`text-left p-4 rounded-xl border transition flex flex-col justify-between ${
                 isSelected
                   ? 'bg-teal-500/10 border-teal-400 shadow-lg shadow-teal-500/10'
                   : 'bg-[#030712]/90 border-slate-800 hover:border-slate-700'
               }`}
             >
               <div>
-                <div className="flex justify-between items-center mb-1.5">
+                <div className="flex justify-between items-center mb-1">
                   <span className="text-[10px] font-bold tracking-wider uppercase text-amber-400">
-                    {prod.category || 'APPAREL'}
+                    {prod.category}
                   </span>
                   {isSelected && <Check className="w-4 h-4 text-teal-400" />}
                 </div>
                 <h3 className="text-sm font-bold text-slate-100 leading-snug">{prod.name}</h3>
                 <p className="text-[11px] text-slate-400 mt-1 line-clamp-2">{prod.description}</p>
               </div>
+
               <div className="mt-3 pt-2 border-t border-slate-800/80 flex justify-between items-center">
-                <span className="text-sm font-extrabold text-teal-400">${Number(prod.price).toFixed(2)}</span>
-                <span className="text-[10px] text-slate-500 uppercase">{prod.meshType || '3D Ready'}</span>
+                <span className="text-sm font-extrabold text-teal-400">
+                  ${Number(prod.price).toFixed(2)}
+                </span>
+                <span className="text-[10px] text-slate-500 uppercase">{prod.meshType}</span>
               </div>
             </button>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-[#030712]/90 border border-slate-800/80 rounded-xl">
+      {/* Size & Fabric Selector */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-[#030712]/90 border border-slate-800 rounded-xl">
         <div>
-          <span className="block text-[10px] font-semibold text-slate-400 tracking-wider uppercase mb-2">
+          <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
             Select Fit Size
-          </span>
+          </label>
           <div className="flex flex-wrap gap-2">
             {sizes.map((sz) => (
               <button
                 key={sz}
                 type="button"
                 onClick={() => onSelectSize(sz)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
                   selectedSize === sz
                     ? 'bg-amber-500 text-slate-950 border-amber-400'
-                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600'
                 }`}
               >
                 {sz}
@@ -148,19 +154,19 @@ export default function ProductCatalog({
         </div>
 
         <div>
-          <span className="block text-[10px] font-semibold text-slate-400 tracking-wider uppercase mb-2">
+          <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
             Select Weave / Fabric
-          </span>
+          </label>
           <div className="flex flex-wrap gap-2">
             {fabrics.map((fab) => (
               <button
                 key={fab}
                 type="button"
                 onClick={() => onSelectFabric(fab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   selectedFabric === fab
                     ? 'bg-teal-500/20 text-teal-300 border-teal-400'
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700'
+                    : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600'
                 }`}
               >
                 {fab}
@@ -170,21 +176,20 @@ export default function ProductCatalog({
         </div>
       </div>
 
+      {/* Quick Add */}
       <button
         type="button"
         onClick={() =>
           onAddToCart({
-            id: current.id,
             name: `${current.name} (${selectedFabric})`,
-            price: Number(current.price),
+            price: current.price,
             size: selectedSize,
             fabric: selectedFabric,
             sentiment: activeSentiment,
             palette: activePalette,
-            quantity: 1,
           })
         }
-        className="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-teal-500/40 text-teal-300 font-bold text-xs tracking-wider uppercase rounded-xl transition flex items-center justify-center gap-2"
+        className="w-full py-3 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 text-teal-300 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition"
       >
         <ShoppingBag className="w-4 h-4" />
         <span>

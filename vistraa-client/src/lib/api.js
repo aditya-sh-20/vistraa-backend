@@ -4,6 +4,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://vistraa-backen
 
 const API = axios.create({
   baseURL: BASE_URL,
+  timeout: 12000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -52,17 +53,6 @@ export const fetchUserOrders = async (email) => {
   const response = await API.get(`/orders/user/${encodeURIComponent(email)}`);
   return response.data;
 };
-
-export const generateFabricPattern = async (textPrompt) => {
-  try {
-    const response = await API.post('/fabric/generate', { text_prompt: textPrompt });
-    return response.data;
-  } catch (error) {
-    console.error('API Error:', error.response?.data || error.message);
-    throw error.response?.data?.message || 'Failed to generate pattern from backend service.';
-  }
-};
-
 
 export const fetchAdminStats = async () => {
   const response = await API.get('/admin/stats');
