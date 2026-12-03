@@ -2,115 +2,298 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Layers, Camera, Sliders, MoveVertical } from 'lucide-react';
+import { Layers, Camera, Sliders, MoveVertical, Sparkles } from 'lucide-react';
 
-function buildGarmentGeometry(meshType) {
-  const shape = new THREE.Shape();
-
-  if (meshType === 'hoodie') {
-    shape.moveTo(-0.52, 0.72);
-    shape.lineTo(-0.32, 0.78);
-    shape.quadraticCurveTo(0, 1.08, 0.32, 0.78);
-    shape.lineTo(0.52, 0.72);
-    shape.lineTo(1.22, 0.25);
-    shape.lineTo(1.02, -0.05);
-    shape.lineTo(0.62, 0.32);
-    shape.lineTo(0.60, -0.82);
-    shape.lineTo(-0.60, -0.82);
-    shape.lineTo(-0.62, 0.32);
-    shape.lineTo(-1.02, -0.05);
-    shape.lineTo(-1.22, 0.25);
-    shape.closePath();
-  } else if (meshType === 'saree') {
-    shape.moveTo(-0.48, 0.75);
-    shape.lineTo(0.55, 0.72);
-    shape.lineTo(0.68, -0.95);
-    shape.lineTo(-0.68, -0.95);
-    shape.lineTo(-0.55, 0.15);
-    shape.lineTo(-0.88, 0.62);
-    shape.closePath();
-  } else {
-    shape.moveTo(-0.48, 0.70);
-    shape.quadraticCurveTo(0, 0.56, 0.48, 0.70);
-    shape.lineTo(1.12, 0.36);
-    shape.lineTo(0.95, 0.08);
-    shape.lineTo(0.55, 0.30);
-    shape.lineTo(0.54, -0.76);
-    shape.lineTo(-0.54, -0.76);
-    shape.lineTo(-0.55, 0.30);
-    shape.lineTo(-0.95, 0.08);
-    shape.lineTo(-1.12, 0.36);
-    shape.closePath();
-  }
-
-  const geo = new THREE.ShapeGeometry(shape, 28);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const arch = Math.max(0, 1 - (x * x) / 0.45) * 0.16;
-    const pleat = meshType === 'saree' ? Math.sin(x * 16 + y * 4) * 0.03 : 0;
-    pos.setZ(i, arch + pleat);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-export function createFabricPatternDataUrl(palette, sentiment, patternScale = 2.2) {
-  if (typeof document === 'undefined') return '';
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-
+function drawRichTextileArtwork(ctx, w, h, palette, sentiment, promptText = '', patternScale = 2.0) {
   const c1 = palette?.[0] || '#0077B6';
   const c2 = palette?.[1] || '#00B4D8';
   const c3 = palette?.[2] || '#90E0EF';
+  const text = (promptText || '').toLowerCase();
 
-  const grad = ctx.createLinearGradient(0, 0, 512, 512);
+  // Base rich gradient
+  const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, c1);
-  grad.addColorStop(0.5, c2);
+  grad.addColorStop(0.55, c2);
   grad.addColorStop(1, c3);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, w, h);
 
-  ctx.globalAlpha = 0.28;
-  const step = Math.max(16, Math.round(56 / (patternScale / 2)));
-  for (let y = 0; y < 512; y += step) {
-    for (let x = 0; x < 512; x += step) {
-      ctx.fillStyle = (x + y) % (step * 2) === 0 ? c3 : c1;
-      if (sentiment === 'ENERGETIC') {
+  // Soft radial glow in chest center
+  const radial = ctx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.42, w * 0.55);
+  radial.addColorStop(0, 'rgba(255,255,255,0.22)');
+  radial.addColorStop(1, 'rgba(0,0,0,0.28)');
+  ctx.fillStyle = radial;
+  ctx.fillRect(0, 0, w, h);
+
+  const density = Math.max(4, Math.round(6 * (patternScale / 2)));
+
+  // Style 1: Mandala / Floral / Royal / Saree / Ethnic
+  if (
+    text.includes('royal') ||
+    text.includes('mandala') ||
+    text.includes('flower') ||
+    text.includes('floral') ||
+    text.includes('gold') ||
+    text.includes('ethnic') ||
+    sentiment === 'MYSTERIOUS'
+  ) {
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.46);
+    for (let ring = 1; ring <= 5; ring++) {
+      const r = ring * (w * 0.068);
+      const petals = ring * 8;
+      ctx.strokeStyle = ring % 2 === 0 ? c3 : '#FDE68A';
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let p = 0; p < petals; p++) {
+        const ang = (p / petals) * Math.PI * 2;
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = p % 2 === 0 ? c3 : c1;
+        ctx.globalAlpha = 0.42;
         ctx.beginPath();
-        ctx.moveTo(x + step / 2, y);
-        ctx.lineTo(x + step, y + step / 2);
-        ctx.lineTo(x + step / 2, y + step);
-        ctx.lineTo(x, y + step / 2);
-        ctx.closePath();
+        ctx.ellipse(r, 0, r * 0.16, r * 0.07, 0, 0, Math.PI * 2);
         ctx.fill();
-      } else if (sentiment === 'MYSTERIOUS') {
-        ctx.beginPath();
-        ctx.arc(x + step / 2, y + step / 2, step * 0.34, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(x, y + step / 2);
-        ctx.quadraticCurveTo(x + step / 2, y, x + step, y + step / 2);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.restore();
       }
+    }
+    ctx.restore();
+  }
+  // Style 2: Cyber / Neon / Fire / Geometric Streetwear
+  else if (
+    text.includes('fire') ||
+    text.includes('cyber') ||
+    text.includes('neon') ||
+    text.includes('street') ||
+    text.includes('energetic') ||
+    sentiment === 'ENERGETIC'
+  ) {
+    for (let i = -w; i < w * 2; i += Math.round(w / density)) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = i % 2 === 0 ? c3 : '#FFFFFF';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i - h * 0.45, h * 0.5);
+      ctx.lineTo(i, h);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Bold chest emblem geometry
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.44);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.65;
+    ctx.strokeRect(-w * 0.13, -w * 0.13, w * 0.26, w * 0.26);
+    ctx.rotate(Math.PI / 6);
+    ctx.strokeStyle = c3;
+    ctx.strokeRect(-w * 0.11, -w * 0.11, w * 0.22, w * 0.22);
+    ctx.restore();
+  }
+  // Style 3: Fluid Silk Waves / Ocean / Abstract Marble
+  else {
+    for (let row = 0; row < 18; row++) {
+      const yBase = (row / 18) * h;
+      ctx.beginPath();
+      ctx.moveTo(0, yBase);
+      for (let x = 0; x <= w; x += 16) {
+        const wave =
+          Math.sin(x * 0.022 * (patternScale / 2) + row * 0.65) * 18 +
+          Math.cos(x * 0.01 - row) * 8;
+        ctx.lineTo(x, yBase + wave);
+      }
+      ctx.strokeStyle = row % 2 === 0 ? '#FFFFFF' : c3;
+      ctx.lineWidth = row % 3 === 0 ? 3 : 1.6;
+      ctx.globalAlpha = 0.34;
+      ctx.stroke();
     }
   }
 
-  ctx.globalAlpha = 0.14;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 512; i += 8) {
+  // Subtle woven fabric micro-grain
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = '#000000';
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillRect(0, y, w, 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function traceGarmentSilhouettePath(ctx, w, h, meshType) {
+  ctx.beginPath();
+  if (meshType === 'hoodie') {
+    // Hood + Shoulders + Long Sleeves + Ribbed Waist
+    ctx.moveTo(w * 0.36, h * 0.13);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.02, w * 0.64, h * 0.13); // Hood top
+    ctx.lineTo(w * 0.74, h * 0.18); // Right shoulder
+    ctx.lineTo(w * 0.94, h * 0.56); // Right outer sleeve
+    ctx.lineTo(w * 0.83, h * 0.60); // Right cuff
+    ctx.lineTo(w * 0.72, h * 0.34); // Right underarm
+    ctx.lineTo(w * 0.72, h * 0.90); // Right torso
+    ctx.lineTo(w * 0.28, h * 0.90); // Bottom ribbed hem
+    ctx.lineTo(w * 0.28, h * 0.34); // Left torso
+    ctx.lineTo(w * 0.17, h * 0.60); // Left cuff
+    ctx.lineTo(w * 0.06, h * 0.56); // Left outer sleeve
+    ctx.lineTo(w * 0.26, h * 0.18); // Left shoulder
+    ctx.closePath();
+  } else if (meshType === 'saree') {
+    // Asymmetric Saree Blouse + Diagonal Pleated Pallu Drape
+    ctx.moveTo(w * 0.34, h * 0.12);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.22, w * 0.66, h * 0.12); // Neckline
+    ctx.lineTo(w * 0.78, h * 0.18);
+    ctx.lineTo(w * 0.86, h * 0.36);
+    ctx.lineTo(w * 0.73, h * 0.38);
+    ctx.lineTo(w * 0.76, h * 0.94); // Skirt drape right
+    ctx.lineTo(w * 0.24, h * 0.94); // Skirt drape left
+    ctx.lineTo(w * 0.30, h * 0.44);
+    ctx.lineTo(w * 0.14, h * 0.22); // Flowing pallu shoulder
+    ctx.lineTo(w * 0.26, h * 0.14);
+    ctx.closePath();
+  } else {
+    // Tailored Crewneck Streetwear T-Shirt
+    ctx.moveTo(w * 0.37, h * 0.12);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.23, w * 0.63, h * 0.12); // Crewneck scoop
+    ctx.lineTo(w * 0.76, h * 0.17); // Right shoulder
+    ctx.lineTo(w * 0.93, h * 0.38); // Right sleeve outer
+    ctx.lineTo(w * 0.81, h * 0.45); // Right sleeve cuff
+    ctx.lineTo(w * 0.71, h * 0.33); // Right underarm
+    ctx.lineTo(w * 0.71, h * 0.90); // Right side seam
+    ctx.lineTo(w * 0.29, h * 0.90); // Bottom hem
+    ctx.lineTo(w * 0.29, h * 0.33); // Left side seam
+    ctx.lineTo(w * 0.19, h * 0.45); // Left sleeve cuff
+    ctx.lineTo(w * 0.07, h * 0.38); // Left sleeve outer
+    ctx.lineTo(w * 0.24, h * 0.17); // Left shoulder
+    ctx.closePath();
+  }
+}
+
+function drawGarmentDetails(ctx, w, h, meshType, palette) {
+  const accent = palette?.[2] || '#FFFFFF';
+  ctx.save();
+
+  // Realistic 3D torso cylinder shading (gives depth so it looks like real clothing, not flat)
+  const bodyShade = ctx.createLinearGradient(w * 0.25, 0, w * 0.75, 0);
+  bodyShade.addColorStop(0, 'rgba(0,0,0,0.32)');
+  bodyShade.addColorStop(0.25, 'rgba(255,255,255,0.08)');
+  bodyShade.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+  bodyShade.addColorStop(0.75, 'rgba(255,255,255,0.06)');
+  bodyShade.addColorStop(1, 'rgba(0,0,0,0.34)');
+  ctx.fillStyle = bodyShade;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle fabric drape folds
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+  ctx.lineWidth = 3;
+  [0.38, 0.5, 0.62].forEach((rx) => {
     ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 512);
+    ctx.moveTo(w * rx, h * 0.28);
+    ctx.quadraticCurveTo(w * (rx + 0.015), h * 0.58, w * (rx - 0.01), h * 0.86);
+    ctx.stroke();
+  });
+
+  if (meshType === 'hoodie') {
+    // Hood inner shadow + drawstrings + kangaroo pocket
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.15, w * 0.11, h * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Drawstrings
+    ctx.strokeStyle = '#F8FAFC';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.46, h * 0.19);
+    ctx.lineTo(w * 0.45, h * 0.34);
+    ctx.moveTo(w * 0.54, h * 0.19);
+    ctx.lineTo(w * 0.55, h * 0.34);
+    ctx.stroke();
+
+    // Kangaroo pocket
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.36, h * 0.66);
+    ctx.lineTo(w * 0.64, h * 0.66);
+    ctx.lineTo(w * 0.67, h * 0.84);
+    ctx.lineTo(w * 0.33, h * 0.84);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (meshType === 'saree') {
+    // Golden Zari diagonal pallu border & pleats
+    ctx.strokeStyle = '#FBBF24';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.20, h * 0.18);
+    ctx.lineTo(w * 0.74, h * 0.74);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.lineWidth = 2;
+    for (let px = 0.42; px <= 0.60; px += 0.045) {
+      ctx.beginPath();
+      ctx.moveTo(w * px, h * 0.52);
+      ctx.lineTo(w * (px + 0.02), h * 0.93);
+      ctx.stroke();
+    }
+  } else {
+    // Ribbed crew collar band + sleeve stitch seams
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.37, h * 0.12);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.23, w * 0.63, h * 0.12);
+    ctx.stroke();
+
+    // Shoulder-to-armhole seams
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.24, h * 0.17);
+    ctx.lineTo(w * 0.29, h * 0.33);
+    ctx.moveTo(w * 0.76, h * 0.17);
+    ctx.lineTo(w * 0.71, h * 0.33);
     ctx.stroke();
   }
+
+  // Crisp outer garment outline
+  traceGarmentSilhouettePath(ctx, w, h, meshType);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.5;
+  ctx.globalAlpha = 0.75;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Generates a transparent PNG of the tailored garment with the AI textile print inside!
+export function createTailoredGarmentDataUrl(
+  palette,
+  sentiment,
+  meshType = 'tshirt',
+  promptText = '',
+  patternScale = 2.2
+) {
+  if (typeof document === 'undefined') return '';
+  const w = 640;
+  const h = 640;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  traceGarmentSilhouettePath(ctx, w, h, meshType);
+  ctx.clip();
+
+  drawRichTextileArtwork(ctx, w, h, palette, sentiment, promptText, patternScale);
+  drawGarmentDetails(ctx, w, h, meshType, palette);
+  ctx.restore();
 
   return canvas.toDataURL('image/png');
 }
@@ -121,6 +304,7 @@ export default function Garment3DOverlay({
   selectedProduct,
   selectedSize,
   selectedFabric,
+  promptText = '',
   onAddToCart,
 }) {
   const videoRef = useRef(null);
@@ -132,25 +316,29 @@ export default function Garment3DOverlay({
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [patternScale, setPatternScale] = useState(2.2);
-  const [fabricOpacity, setFabricOpacity] = useState(0.88);
-  const [weaveGloss, setWeaveGloss] = useState(0.35);
-  const [verticalOffset, setVerticalOffset] = useState(-0.42);
-  const [meshScaleMult, setMeshScaleMult] = useState(1.15);
+  const [fabricOpacity, setFabricOpacity] = useState(0.92);
+  // Positioned cleanly below chin/neck on upper chest by default!
+  const [verticalOffset, setVerticalOffset] = useState(-0.78);
+  const [meshScaleMult, setMeshScaleMult] = useState(1.25);
 
   const meshType = selectedProduct?.meshType || 'tshirt';
   const garmentName = selectedProduct?.name || 'Vistraa Custom Garment';
   const garmentPrice = selectedProduct?.price || 129.0;
 
-  const generateFabricTexture = () => {
-    const dataUrl = createFabricPatternDataUrl(activePalette, activeSentiment, patternScale);
+  const buildGarmentTexture = () => {
+    const dataUrl = createTailoredGarmentDataUrl(
+      activePalette,
+      activeSentiment,
+      meshType,
+      promptText,
+      patternScale
+    );
     const img = new Image();
     img.src = dataUrl;
     const texture = new THREE.Texture(img);
     img.onload = () => {
       texture.needsUpdate = true;
     };
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
     return texture;
   };
 
@@ -184,32 +372,33 @@ export default function Garment3DOverlay({
         const camera = new THREE.PerspectiveCamera(45, 640 / 480, 0.1, 100);
         camera.position.z = 3.2;
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 1.35);
-        scene.add(ambientLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-        dirLight.position.set(1.5, 2.5, 4);
-        scene.add(dirLight);
+        // Curved torso plane so garment wraps naturally around chest
+        const geometry = new THREE.PlaneGeometry(1.85, 1.85, 24, 24);
+        const pos = geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const curveZ = Math.max(0, 1 - (x * x) / 0.85) * 0.18;
+          pos.setZ(i, curveZ);
+        }
+        geometry.computeVertexNormals();
 
-        const geometry = buildGarmentGeometry(meshType);
-        const material = new THREE.MeshStandardMaterial({
-          map: generateFabricTexture(),
+        const material = new THREE.MeshBasicMaterial({
+          map: buildGarmentTexture(),
           transparent: true,
           opacity: fabricOpacity,
-          roughness: Math.max(0.15, 1 - weaveGloss),
-          metalness: weaveGloss * 0.25,
+          depthWrite: false,
           side: THREE.DoubleSide,
         });
 
         const garmentMesh = new THREE.Mesh(geometry, material);
-        // Immediate visible placement on upper torso even before pose locks on
         garmentMesh.position.set(0, verticalOffset, 0);
-        garmentMesh.scale.set(1.35 * meshScaleMult, 1.35 * meshScaleMult, 1);
+        garmentMesh.scale.set(meshScaleMult, meshScaleMult, 1);
         scene.add(garmentMesh);
 
         meshRef.current = garmentMesh;
         materialRef.current = material;
 
-        // Optional MediaPipe Pose enhancement
+        // Live MediaPipe Pose Shoulder Anchoring (collar sits strictly BELOW neck/chin)
         try {
           const mpPose = await import('@mediapipe/pose');
           const PoseConstructor = mpPose.Pose || window.Pose;
@@ -220,8 +409,8 @@ export default function Garment3DOverlay({
             poseInstance.setOptions({
               modelComplexity: 1,
               smoothLandmarks: true,
-              minDetectionConfidence: 0.5,
-              minTrackingConfidence: 0.5,
+              minDetectionConfidence: 0.55,
+              minTrackingConfidence: 0.55,
             });
             poseInstance.onResults((results) => {
               if (results.poseLandmarks && meshRef.current) {
@@ -230,46 +419,47 @@ export default function Garment3DOverlay({
                 const leftHip = results.poseLandmarks[23];
                 const rightHip = results.poseLandmarks[24];
 
-                if (leftShoulder && rightShoulder && leftShoulder.visibility > 0.4) {
+                if (leftShoulder && rightShoulder && leftShoulder.visibility > 0.5) {
                   poseDetectedRef.current = true;
-                  const midX = (leftShoulder.x + rightShoulder.x) / 2;
-                  const midY = (leftShoulder.y + rightShoulder.y) / 2;
-                  const hipY =
-                    leftHip && rightHip ? (leftHip.y + rightHip.y) / 2 : midY + 0.34;
+                  const shoulderMidX = (leftShoulder.x + rightShoulder.x) / 2;
+                  const shoulderMidY = (leftShoulder.y + rightShoulder.y) / 2;
+                  const hipMidY =
+                    leftHip && rightHip && leftHip.visibility > 0.4
+                      ? (leftHip.y + rightHip.y) / 2
+                      : shoulderMidY + 0.42;
 
                   const shoulderWidth = Math.abs(leftShoulder.x - rightShoulder.x);
-                  const torsoHeight = Math.abs(hipY - midY);
+                  const torsoHeight = Math.max(0.28, Math.abs(hipMidY - shoulderMidY));
 
-                  // Mirrored X coordinate so cloth moves naturally with your body
-                  const worldX = -(midX - 0.5) * 3.1;
-                  const worldY = -(midY - 0.5) * 2.35 - torsoHeight * 0.85;
+                  // Anchor top collar (y = +0.36 of texture) right at shoulderMidY so head/face stay 100% uncovered
+                  const worldX = -(shoulderMidX - 0.5) * 3.1;
+                  const shoulderWorldY = -(shoulderMidY - 0.5) * 2.35;
+                  const targetScaleX = Math.max(1.15, shoulderWidth * 4.2) * (meshScaleMult / 1.25);
+                  const targetScaleY = Math.max(1.15, torsoHeight * 3.2) * (meshScaleMult / 1.25);
+                  const worldY = shoulderWorldY - targetScaleY * 0.52;
 
                   meshRef.current.position.x += (worldX - meshRef.current.position.x) * 0.35;
                   meshRef.current.position.y += (worldY - meshRef.current.position.y) * 0.35;
-
-                  const targetScaleX = Math.max(1.05, shoulderWidth * 3.4);
-                  const targetScaleY = Math.max(1.05, torsoHeight * 2.9);
                   meshRef.current.scale.x += (targetScaleX - meshRef.current.scale.x) * 0.3;
                   meshRef.current.scale.y += (targetScaleY - meshRef.current.scale.y) * 0.3;
 
-                  const angle = Math.atan2(
+                  const tilt = Math.atan2(
                     rightShoulder.y - leftShoulder.y,
                     rightShoulder.x - leftShoulder.x
                   );
-                  meshRef.current.rotation.z = angle;
+                  // Keep tilt gentle
+                  meshRef.current.rotation.z = Math.max(-0.35, Math.min(0.35, tilt));
                 }
               }
             });
           }
-        } catch (mpErr) {
-          console.warn('MediaPipe fallback active:', mpErr);
-        }
+        } catch {}
 
         const renderLoop = async () => {
           if (!isMounted) return;
           if (!poseDetectedRef.current && meshRef.current) {
             meshRef.current.position.y = verticalOffset;
-            meshRef.current.scale.set(1.35 * meshScaleMult, 1.35 * meshScaleMult, 1);
+            meshRef.current.scale.set(meshScaleMult, meshScaleMult, 1);
           }
           if (poseInstance && video.readyState >= 2) {
             try {
@@ -300,17 +490,15 @@ export default function Garment3DOverlay({
         } catch {}
       }
     };
-  }, [isCameraActive, meshType]);
+  }, [isCameraActive]);
 
   useEffect(() => {
     if (materialRef.current) {
-      materialRef.current.map = generateFabricTexture();
+      materialRef.current.map = buildGarmentTexture();
       materialRef.current.opacity = fabricOpacity;
-      materialRef.current.roughness = Math.max(0.15, 1 - weaveGloss);
-      materialRef.current.metalness = weaveGloss * 0.25;
       materialRef.current.needsUpdate = true;
     }
-  }, [activePalette, activeSentiment, patternScale, fabricOpacity, weaveGloss]);
+  }, [activePalette, activeSentiment, meshType, promptText, patternScale, fabricOpacity]);
 
   return (
     <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl space-y-4">
@@ -320,7 +508,7 @@ export default function Garment3DOverlay({
           <div>
             <h2 className="text-base font-bold text-slate-100">3D Virtual Try-On Studio</h2>
             <p className="text-[11px] text-teal-400/90">
-              Active Silhouette: {garmentName} · Fit {selectedSize} · {selectedFabric}
+              {garmentName} · Fit {selectedSize} · {selectedFabric}
             </p>
           </div>
         </div>
@@ -352,11 +540,12 @@ export default function Garment3DOverlay({
       <div className="relative w-full aspect-[4/3] max-w-lg mx-auto bg-[#030712] rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
         {!isCameraActive && (
           <div className="text-center p-6 space-y-2">
-            <p className="text-sm font-medium text-slate-300">
-              3D {meshType.toUpperCase()} Mesh Ready
+            <Sparkles className="w-7 h-7 text-teal-400 mx-auto" />
+            <p className="text-sm font-semibold text-slate-200">
+              Tailored {meshType.toUpperCase()} Ready for Live Fitting
             </p>
-            <p className="text-xs text-slate-500">
-              Click &quot;Try On Live Camera&quot; to see your generated cloth draped live on your body.
+            <p className="text-xs text-slate-400 max-w-xs mx-auto">
+              Click &quot;Try On Live Camera&quot; to drape your custom designed {meshType} onto your shoulders.
             </p>
           </div>
         )}
@@ -381,7 +570,7 @@ export default function Garment3DOverlay({
 
         {isCameraActive && (
           <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-950/85 border border-teal-500/40 text-[11px] text-teal-300 font-semibold">
-            3D {meshType.toUpperCase()} OVERLAY · {selectedSize}
+            {meshType.toUpperCase()} LIVE FIT · {selectedSize}
           </div>
         )}
       </div>
@@ -390,20 +579,20 @@ export default function Garment3DOverlay({
       <div className="p-4 bg-[#030712]/90 border border-slate-800 rounded-xl space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
           <Sliders className="w-3.5 h-3.5" />
-          <span>3D FIT ALIGNMENT & MATERIAL FINISHES</span>
+          <span>FIT ALIGNMENT & PRINT DENSITY</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <div className="flex justify-between text-slate-400 mb-1">
-              <span>Cloth Opacity</span>
+              <span>Fabric Opacity</span>
               <span className="text-slate-200">{Math.round(fabricOpacity * 100)}%</span>
             </div>
             <input
               type="range"
-              min="0.4"
+              min="0.5"
               max="1"
-              step="0.05"
+              step="0.04"
               value={fabricOpacity}
               onChange={(e) => setFabricOpacity(parseFloat(e.target.value))}
               className="w-full accent-teal-400"
@@ -412,7 +601,7 @@ export default function Garment3DOverlay({
 
           <div>
             <div className="flex justify-between text-slate-400 mb-1">
-              <span>Pattern Density</span>
+              <span>Print Motif Scale</span>
               <span className="text-slate-200">{patternScale.toFixed(1)}x</span>
             </div>
             <input
@@ -429,14 +618,14 @@ export default function Garment3DOverlay({
           <div>
             <div className="flex justify-between text-slate-400 mb-1">
               <span className="flex items-center gap-1">
-                <MoveVertical className="w-3 h-3" /> Chest Height Adjust
+                <MoveVertical className="w-3 h-3" /> Collar / Chest Drop
               </span>
               <span className="text-slate-200">{verticalOffset.toFixed(2)}</span>
             </div>
             <input
               type="range"
-              min="-0.9"
-              max="0.2"
+              min="-1.25"
+              max="-0.25"
               step="0.04"
               value={verticalOffset}
               onChange={(e) => {
@@ -449,13 +638,13 @@ export default function Garment3DOverlay({
 
           <div>
             <div className="flex justify-between text-slate-400 mb-1">
-              <span>Garment Width / Fit</span>
+              <span>Shoulder Width / Fit</span>
               <span className="text-slate-200">{meshScaleMult.toFixed(2)}x</span>
             </div>
             <input
               type="range"
-              min="0.7"
-              max="1.7"
+              min="0.8"
+              max="1.8"
               step="0.05"
               value={meshScaleMult}
               onChange={(e) => {

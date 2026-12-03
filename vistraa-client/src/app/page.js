@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Garment3DOverlay, { createFabricPatternDataUrl } from '../components/Garment3DOverlay';
+import Garment3DOverlay, { createTailoredGarmentDataUrl } from '../components/Garment3DOverlay';
 import CartDrawer from '../components/CartDrawer';
 import AuthModal from '../components/AuthModal';
 import ProductCatalog from '../components/ProductCatalog';
@@ -53,9 +53,15 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const url = createFabricPatternDataUrl(activePalette, detectedSentiment, 2.2);
+    const url = createTailoredGarmentDataUrl(
+      activePalette,
+      detectedSentiment,
+      selectedProduct?.meshType || 'tshirt',
+      promptText,
+      2.2
+    );
     setClothPreviewUrl(url);
-  }, [activePalette, detectedSentiment]);
+  }, [activePalette, detectedSentiment, selectedProduct, promptText]);
 
   const handleLogout = () => {
     localStorage.removeItem('vistraa_token');
@@ -319,11 +325,11 @@ export default function Home() {
                   <span>Generated Cloth Textile Preview</span>
                 </span>
                 {clothPreviewUrl && (
-                  <div className="relative rounded-xl overflow-hidden border border-slate-700 shadow-lg aspect-square max-h-44">
+                  <div className="relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950/90 p-2 shadow-lg aspect-square max-h-52 flex items-center justify-center">
                     <img
                       src={clothPreviewUrl}
                       alt="Generated Cloth Pattern"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)]"
                     />
                     <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-white">
                       {selectedFabric} · {selectedProduct.category}
@@ -372,6 +378,7 @@ export default function Home() {
           selectedProduct={selectedProduct}
           selectedSize={selectedSize}
           selectedFabric={selectedFabric}
+          promptText={promptText}
           onAddToCart={handleAddToCart}
         />
       </div>
