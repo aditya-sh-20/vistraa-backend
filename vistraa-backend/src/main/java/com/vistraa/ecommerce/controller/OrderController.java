@@ -1,4 +1,4 @@
-package com.vistraa.ecommerce.controller;
+﻿package com.vistraa.ecommerce.controller;
 
 import com.vistraa.ecommerce.dto.VendorFulfillmentPayload;
 import com.vistraa.ecommerce.dto.order.OrderDto;
@@ -31,11 +31,13 @@ public class OrderController {
     private OrderRepository orderRepository;
 
     @GetMapping("/user/{email}")
-    public ResponseEntity<List<?>> getUserOrders(@PathVariable("email") String email) {
-        List<Order> orders = orderRepository.findByUserEmailOrderByCreatedAtDesc(email);
-        List> result = new ArrayList<>();
-        for (Order o : orders) {
-            Map<String, Object> map = new HashMap<>();
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public ResponseEntity getUserOrders(@PathVariable("email") String email) {
+        List orders = orderRepository.findByUserEmailOrderByCreatedAtDesc(email);
+        List result = new ArrayList();
+        for (Object obj : orders) {
+            Order o = (Order) obj;
+            Map map = new HashMap();
             map.put("id", o.getId());
             map.put("transactionOrderId", o.getTransactionOrderId());
             map.put("status", o.getStatus());
