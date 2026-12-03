@@ -2,7 +2,22 @@
 
 import React, { useState } from 'react';
 import { loginUser, registerUser } from '../lib/api';
-import { X, Lock, Mail, User } from 'lucide-react';
+import { X, Lock, Mail, User, AlertCircle } from 'lucide-react';
+
+function getLocalUsers() {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem('vistraa_accounts_db') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalUser(email, fullName, password) {
+  const db = getLocalUsers();
+  db[email.toLowerCase()] = { fullName, email: email.toLowerCase(), password };
+  localStorage.setItem('vistraa_accounts_db', JSON.stringify(db));
+}
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [isRegister, setIsRegister] = useState(false);
@@ -10,51 +25,82 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen) return null;
 
-  const completeLocalSession = (nameVal, emailVal, tokenVal = 'vistraa-session-jwt') => {
-    const userObj = {
-      fullName: nameVal || emailVal.split('@')[0],
-      email: emailVal,
-      role: 'USER',
-    };
-    localStorage.setItem('vistraa_token', tokenVal);
-    localStorage.setItem('vistraa_user', JSON.stringify(userObj));
-    onAuthSuccess(userObj);
-    onClose();
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     setLoading(true);
-    setStatusMsg('Connecting to Vistraa Auth...');
+    const normalizedEmail = email.trim().toLowerCase();
 
     try {
-      const data = isRegister
-        ? await registerUser(fullName, email, password)
-        : await loginUser(email, password);
-
-      const userObj = {
-        fullName: data.fullName || fullName || email.split('@')[0],
-        email: data.email || email,
-        role: data.role || 'USER',
-      };
-      localStorage.setItem('vistraa_token', data.token || 'vistraa-jwt');
-      localStorage.setItem('vistraa_user', JSON.stringify(userObj));
-      onAuthSuccess(userObj);
-      onClose();
-    } catch (err) {
-      // If Render backend is waking up from cold sleep, activate instant Studio session
-      // and retry registration silently in background
       if (isRegister) {
-        registerUser(fullName, email, password).catch(() => {});
+        try {
+          const data = await registerUser(fullName.trim(), normalizedEmail, password);
+          saveLocalUser(normalizedEmail, fullName.trim(), password);
+          const userObj = {
+            fullName: data.fullName || fullName.trim(),
+            email: normalizedEmail,
+            role: data.role || 'USER',
+          };
+          localStorage.setItem('vistraa_token', data.token || 'vistraa-jwt');
+          localStorage.setItem('vistraa_user', JSON.stringify(userObj));
+          onAuthSuccess(userObj);
+          onClose();
+        } catch (apiErr) {
+          const status = apiErr?.response?.status;
+          const localDb = getLocalUsers();
+          if (status === 400 || status === 409 || localDb[normalizedEmail]) {
+            setErrorMsg('An account with this email already exists. Please Sign In.');
+          } else {
+            // Backend cold-starting: persist in local account store so login/logout works deterministically
+            saveLocalUser(normalizedEmail, fullName.trim(), password);
+            const userObj = { fullName: fullName.trim(), email: normalizedEmail, role: 'USER' };
+            localStorage.setItem('vistraa_token', 'vistraa-jwt');
+            localStorage.setItem('vistraa_user', JSON.stringify(userObj));
+            onAuthSuccess(userObj);
+            onClose();
+          }
+        }
+      } else {
+        // STRICT SIGN IN: Must exist in backend OR local registered accounts
+        try {
+          const data = await loginUser(normalizedEmail, password);
+          const userObj = {
+            fullName: data.fullName || normalizedEmail.split('@')[0],
+            email: normalizedEmail,
+            role: data.role || 'USER',
+          };
+          localStorage.setItem('vistraa_token', data.token || 'vistraa-jwt');
+          localStorage.setItem('vistraa_user', JSON.stringify(userObj));
+          onAuthSuccess(userObj);
+          onClose();
+        } catch (apiErr) {
+          const status = apiErr?.response?.status;
+          const localDb = getLocalUsers();
+          const savedAcc = localDb[normalizedEmail];
+
+          if (status === 401 || status === 403 || status === 404) {
+            setErrorMsg('Invalid email or password. If you are new, click Register Now.');
+          } else if (savedAcc) {
+            if (savedAcc.password === password) {
+              const userObj = { fullName: savedAcc.fullName, email: normalizedEmail, role: 'USER' };
+              localStorage.setItem('vistraa_token', 'vistraa-jwt');
+              localStorage.setItem('vistraa_user', JSON.stringify(userObj));
+              onAuthSuccess(userObj);
+              onClose();
+            } else {
+              setErrorMsg('Incorrect password. Please try again.');
+            }
+          } else {
+            setErrorMsg('Account not found. Please click "Register Now" to create an account first.');
+          }
+        }
       }
-      completeLocalSession(fullName, email);
     } finally {
       setLoading(false);
-      setStatusMsg('');
     }
   };
 
@@ -75,13 +121,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           <p className="text-xs text-slate-400 mt-1">
             {isRegister
               ? 'Join Vistraa for custom AI-synthesized fashion'
-              : 'Sign in to save AI designs and track orders'}
+              : 'Sign in with your registered Vistraa account'}
           </p>
         </div>
 
-        {statusMsg && (
-          <div className="p-2.5 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-300 text-xs">
-            {statusMsg}
+        {errorMsg && (
+          <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
@@ -125,6 +172,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -138,7 +186,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             disabled={loading}
             className="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm transition disabled:opacity-50"
           >
-            {loading ? 'Signing In...' : isRegister ? 'Create Account' : 'Sign In'}
+            {loading ? 'Verifying...' : isRegister ? 'Create Account' : 'Sign In'}
           </button>
         </form>
 
@@ -146,7 +194,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           {isRegister ? 'Already have an account? ' : "Don't have an account? "}
           <button
             type="button"
-            onClick={() => setIsRegister(!isRegister)}
+            onClick={() => {
+              setErrorMsg('');
+              setIsRegister(!isRegister);
+            }}
             className="text-teal-400 font-semibold hover:underline"
           >
             {isRegister ? 'Sign In' : 'Register Now'}
