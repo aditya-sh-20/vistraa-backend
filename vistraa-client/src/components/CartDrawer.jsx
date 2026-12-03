@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPaymentOrder, triggerPaymentWebhook } from '../services/paymentApi';
 
-export default function CartDrawer({ isOpen, onClose, cartItems, clearCart }) {
+export default function CartDrawer({ isOpen, onClose, cartItems, clearCart, userEmail }) {
     const [loading, setLoading] = useState(false);
     const [checkoutStatus, setCheckoutStatus] = useState(null);
 
@@ -17,9 +17,8 @@ export default function CartDrawer({ isOpen, onClose, cartItems, clearCart }) {
         setCheckoutStatus('Processing Order...');
 
         try {
-            // 1. Spring Boot se transaction order create karein
             const orderData = await createPaymentOrder({
-                userEmail: 'user@vistraa.com',
+                userEmail: userEmail || 'guest@vistraa.com',
                 totalAmount: totalAmount > 0 ? totalAmount : 129.0,
                 sentiment: cartItems[0]?.sentiment || 'CALM',
                 size: cartItems[0]?.size || 'M',
@@ -28,10 +27,7 @@ export default function CartDrawer({ isOpen, onClose, cartItems, clearCart }) {
 
             setCheckoutStatus(`Order Created: ${orderData.transactionOrderId}. Authorizing Payment...`);
 
-            // 2. Mock payment confirmation / Gateway simulation
             const mockPaymentId = `pay_vstr_${Math.random().toString(36).substr(2, 9)}`;
-
-            // 3. Status update via webhook call
             await triggerPaymentWebhook(orderData.transactionOrderId, mockPaymentId);
 
             setCheckoutStatus('Payment Successful! Order Confirmed.');
@@ -72,9 +68,11 @@ export default function CartDrawer({ isOpen, onClose, cartItems, clearCart }) {
                                 <div key={idx} className="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
                                     <div>
                                         <h4 className="font-semibold">{item.name || 'Custom Garment'}</h4>
-                                        <p className="text-xs text-slate-400">Size: {item.size || 'M'} | Sentiment: {item.sentiment || 'CALM'}</p>
+                                        <p className="text-xs text-slate-400">
+                                            Size: {item.size || 'M'} | Fabric: {item.fabric || 'Organic Cotton'} | Mood: {item.sentiment || 'CALM'}
+                                        </p>
                                     </div>
-                                    <span className="font-bold text-teal-400">${item.price || 129.0}</span>
+                                    <span className="font-bold text-teal-400">${(item.price || 129.0).toFixed(2)}</span>
                                 </div>
                             ))
                         )}

@@ -1,11 +1,38 @@
 import axios from 'axios';
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://vistraa-backend.onrender.com/api/v1';
+
 const API = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8082/api/v1',
+  baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+API.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('vistraa_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+export const loginUser = async (email, password) => {
+  const response = await API.post('/auth/login', { email, password });
+  return response.data;
+};
+
+export const registerUser = async (fullName, email, password) => {
+  const response = await API.post('/auth/register', { fullName, email, password, role: 'USER' });
+  return response.data;
+};
+
+export const fetchProducts = async () => {
+  const response = await API.get('/products');
+  return response.data;
+};
 
 export const generateFabricPattern = async (textPrompt) => {
   try {

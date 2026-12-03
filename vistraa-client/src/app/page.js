@@ -1,14 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Garment3DOverlay from '../components/Garment3DOverlay';
 import CartDrawer from '../components/CartDrawer';
-import { Sparkles, ShoppingCart } from 'lucide-react';
+import AuthModal from '../components/AuthModal';
+import ProductCatalog from '../components/ProductCatalog';
+import { Sparkles, ShoppingCart, UserCircle, LogOut } from 'lucide-react';
 
 export default function Home() {
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Auth State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+
+  // Catalog Selection State
+  const [selectedProduct, setSelectedProduct] = useState({
+    id: 1,
+    name: 'Vistraa Aura Oversized Tee',
+    price: 129.0,
+    availableSizes: 'S,M,L,XL',
+    fabricOptions: 'Organic Cotton,Supima Jersey,Bamboo Blend',
+    meshType: 'tshirt',
+  });
+  const [selectedSize, setSelectedSize] = useState('M');
+  const [selectedFabric, setSelectedFabric] = useState('Organic Cotton');
 
   // Sentiment Engine State
   const [promptText, setPromptText] = useState('calm ocean blue');
@@ -22,7 +40,21 @@ export default function Home() {
 
   const AI_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_AI_URL || 'https://vistraa-ai-service.onrender.com/api/v1';
 
-  // Live AI Sentiment Analysis Handler
+  useEffect(() => {
+    const saved = localStorage.getItem('vistraa_user');
+    if (saved) {
+      try {
+        setCurrentUser(JSON.parse(saved));
+      } catch {}
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('vistraa_token');
+    localStorage.removeItem('vistraa_user');
+    setCurrentUser(null);
+  };
+
   const handleGeneratePattern = async (e) => {
     e.preventDefault();
     if (!promptText.trim()) return;
@@ -30,7 +62,6 @@ export default function Home() {
     setIsGenerating(true);
 
     try {
-      // Direct call to Live Python FastAPI Microservice
       const response = await axios.post(`${AI_BASE_URL}/ai/analyze`, {
         text: promptText,
         prompt: promptText
@@ -46,9 +77,6 @@ export default function Home() {
         }
       }
     } catch (error) {
-      console.error('Error connecting to FastAPI microservice, using fallback logic:', error);
-
-      // Fallback local calculation
       const text = promptText.toLowerCase();
       let sentiment = 'CALM';
       let palette = ['#0077B6', '#00B4D8', '#90E0EF'];
@@ -72,7 +100,14 @@ export default function Home() {
   };
 
   const handleAddToCart = (item) => {
-    setCartItems((prev) => [...prev, item]);
+    const enrichedItem = {
+      ...item,
+      name: item.name || `${selectedProduct.name} (${selectedFabric})`,
+      price: item.price || selectedProduct.price || 129.0,
+      size: item.size || selectedSize,
+      fabric: item.fabric || selectedFabric,
+    };
+    setCartItems((prev) => [...prev, enrichedItem]);
     setIsCartOpen(true);
   };
 
@@ -83,22 +118,60 @@ export default function Home() {
         <h1 className="text-xl font-bold tracking-widest text-teal-400 flex items-center gap-2">
           VISTRAA AI
         </h1>
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="relative px-4 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-2"
-        >
-          <ShoppingCart className="w-4 h-4 text-amber-400" />
-          <span>Cart</span>
-          {cartItems.length > 0 && (
-            <span className="ml-1 px-2 py-0.5 bg-amber-500 text-slate-950 text-xs font-bold rounded-full">
-              {cartItems.length}
-            </span>
+
+        <div className="flex items-center gap-2.5">
+          {currentUser ? (
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs">
+              <UserCircle className="w-4 h-4 text-teal-400" />
+              <span className="text-slate-200 font-medium">{currentUser.fullName}</span>
+              <button
+                onClick={handleLogout}
+                title="Sign Out"
+                className="text-slate-400 hover:text-red-400 ml-1 transition"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsAuthOpen(true)}
+              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 text-teal-300 transition flex items-center gap-1.5"
+            >
+              <UserCircle className="w-4 h-4" />
+              <span>Sign In</span>
+            </button>
           )}
-        </button>
+
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative px-4 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-2"
+          >
+            <ShoppingCart className="w-4 h-4 text-amber-400" />
+            <span>Cart</span>
+            {cartItems.length > 0 && (
+              <span className="ml-1 px-2 py-0.5 bg-amber-500 text-slate-950 text-xs font-bold rounded-full">
+                {cartItems.length}
+              </span>
+            )}
+          </button>
+        </div>
       </header>
 
       <div className="max-w-2xl mx-auto space-y-6">
-        {/* Card 1: AI Fabric Sentiment Engine */}
+        {/* Card 1: Dynamic Product Catalog (T-Shirt, Hoodie, Saree + Size/Fabric) */}
+        <ProductCatalog
+          selectedProduct={selectedProduct}
+          onSelectProduct={setSelectedProduct}
+          selectedSize={selectedSize}
+          onSelectSize={setSelectedSize}
+          selectedFabric={selectedFabric}
+          onSelectFabric={setSelectedFabric}
+          activePalette={activePalette}
+          activeSentiment={detectedSentiment}
+          onAddToCart={handleAddToCart}
+        />
+
+        {/* Card 2: AI Fabric Sentiment Engine */}
         <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl space-y-5">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-amber-400" />
@@ -128,7 +201,6 @@ export default function Home() {
             </button>
           </form>
 
-          {/* Analysis Results Display */}
           <div className="p-4 bg-[#030712]/90 border border-slate-800/80 rounded-xl space-y-4">
             <div className="flex justify-between items-center border-b border-slate-800/60 pb-3">
               <div>
@@ -179,19 +251,29 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Card 2: 3D Procedural Fabric Draping */}
+        {/* Card 3: 3D Procedural Fabric Draping */}
         <Garment3DOverlay
           activePalette={activePalette}
           activeSentiment={detectedSentiment}
+          selectedProduct={selectedProduct}
+          selectedSize={selectedSize}
+          selectedFabric={selectedFabric}
           onAddToCart={handleAddToCart}
         />
       </div>
+
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthSuccess={(user) => setCurrentUser(user)}
+      />
 
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
         clearCart={() => setCartItems([])}
+        userEmail={currentUser?.email}
       />
     </main>
   );
