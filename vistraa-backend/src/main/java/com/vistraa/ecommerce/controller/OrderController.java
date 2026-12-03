@@ -2,13 +2,17 @@ package com.vistraa.ecommerce.controller;
 
 import com.vistraa.ecommerce.dto.VendorFulfillmentPayload;
 import com.vistraa.ecommerce.dto.order.OrderDto;
+import com.vistraa.ecommerce.model.Order;
+import com.vistraa.ecommerce.repository.OrderRepository;
 import com.vistraa.ecommerce.service.OrderService;
 import com.vistraa.ecommerce.service.VendorWebhookService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -21,6 +25,25 @@ public class OrderController {
 
     @Autowired
     private VendorWebhookService vendorWebhookService;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @GetMapping("/user/{email}")
+    public ResponseEntity<List>> getUserOrders(@PathVariable String email) {
+        List<Order> orders = orderRepository.findByUserEmailOrderByCreatedAtDesc(email);
+        List> result = orders.stream().map(o -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", o.getId());
+            map.put("transactionOrderId", o.getTransactionOrderId());
+            map.put("status", o.getStatus());
+            map.put("totalAmount", o.getTotalAmount());
+            map.put("createdAt", o.getCreatedAt());
+            map.put("itemCount", o.getItems() != null ? o.getItems().size() : 1);
+            return map;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(result);
+    }
 
     @PostMapping("/checkout")
     public ResponseEntity<OrderDto.Response> processCheckout(@RequestBody OrderDto.CreateRequest request) {

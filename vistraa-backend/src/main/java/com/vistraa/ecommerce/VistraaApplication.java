@@ -10,4 +10,4 @@ public class VistraaApplication {
     public static void main(String[] args) {
         SpringApplication.run(VistraaApplication.class, args);
     }
-}
+} 
