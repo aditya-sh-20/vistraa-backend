@@ -30,7 +30,7 @@ public class OrderController {
     private OrderRepository orderRepository;
 
     @GetMapping("/user/{email}")
-    public ResponseEntity<List>> getUserOrders(@PathVariable String email) {
+    public ResponseEntity<List>> getUserOrders(@PathVariable("email") String email) {
         List<Order> orders = orderRepository.findByUserEmailOrderByCreatedAtDesc(email);
         List> result = orders.stream().map(o -> {
             Map<String, Object> map = new HashMap<>();
