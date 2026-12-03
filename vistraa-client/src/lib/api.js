@@ -34,6 +34,25 @@ export const fetchProducts = async () => {
   return response.data;
 };
 
+export const saveUserDesign = async (designPayload) => {
+  const response = await API.post('/designs', designPayload);
+  return response.data;
+};
+
+export const fetchUserDesigns = async (email) => {
+  const response = await API.get(`/designs/user/${encodeURIComponent(email)}`);
+  return response.data;
+};
+
+export const deleteUserDesign = async (id) => {
+  await API.delete(`/designs/${id}`);
+};
+
+export const fetchUserOrders = async (email) => {
+  const response = await API.get(`/orders/user/${encodeURIComponent(email)}`);
+  return response.data;
+};
+
 export const generateFabricPattern = async (textPrompt) => {
   try {
     const response = await API.post('/fabric/generate', { text_prompt: textPrompt });

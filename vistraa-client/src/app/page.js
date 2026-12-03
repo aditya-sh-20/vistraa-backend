@@ -6,20 +6,25 @@ import Garment3DOverlay from '../components/Garment3DOverlay';
 import CartDrawer from '../components/CartDrawer';
 import AuthModal from '../components/AuthModal';
 import ProductCatalog from '../components/ProductCatalog';
-import { Sparkles, ShoppingCart, UserCircle, LogOut } from 'lucide-react';
+import StudioDrawer from '../components/StudioDrawer';
+import { saveUserDesign } from '../lib/api';
+import { Sparkles, ShoppingCart, UserCircle, LogOut, Bookmark, FolderHeart } from 'lucide-react';
 
 export default function Home() {
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Auth State
+  // Auth & Studio Drawer State
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
+  const [saveToast, setSaveToast] = useState('');
 
   // Catalog Selection State
   const [selectedProduct, setSelectedProduct] = useState({
     id: 1,
     name: 'Vistraa Aura Oversized Tee',
+    category: 'T-SHIRT',
     price: 129.0,
     availableSizes: 'S,M,L,XL',
     fabricOptions: 'Organic Cotton,Supima Jersey,Bamboo Blend',
@@ -99,6 +104,41 @@ export default function Home() {
     }
   };
 
+  const handleSaveDesignToStudio = async () => {
+    try {
+      await saveUserDesign({
+        userEmail: currentUser?.email || 'guest@vistraa.com',
+        designName: `${detectedSentiment} ${selectedProduct.name}`,
+        promptText,
+        sentiment: detectedSentiment,
+        paletteCsv: activePalette.join(','),
+        garmentCategory: selectedProduct.category || 'T-SHIRT',
+        meshType: selectedProduct.meshType || 'tshirt',
+        fabricName: selectedFabric,
+        size: selectedSize,
+      });
+      setSaveToast('Design saved to My Studio!');
+      setTimeout(() => setSaveToast(''), 3000);
+    } catch (e) {
+      setSaveToast('Could not save right now.');
+      setTimeout(() => setSaveToast(''), 3000);
+    }
+  };
+
+  const handleLoadDesign = (design) => {
+    if (design.promptText) setPromptText(design.promptText);
+    if (design.sentiment) setDetectedSentiment(design.sentiment);
+    if (design.paletteCsv) setActivePalette(design.paletteCsv.split(',').map((c) => c.trim()));
+    if (design.size) setSelectedSize(design.size);
+    if (design.fabricName) setSelectedFabric(design.fabricName);
+    setSelectedProduct((prev) => ({
+      ...prev,
+      name: design.designName || prev.name,
+      category: design.garmentCategory || prev.category,
+      meshType: design.meshType || prev.meshType,
+    }));
+  };
+
   const handleAddToCart = (item) => {
     const enrichedItem = {
       ...item,
@@ -114,12 +154,20 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#070b14] text-white p-4 md:p-8 font-sans">
       {/* Top Navigation */}
-      <header className="flex justify-between items-center mb-6 max-w-2xl mx-auto border-b border-slate-800/80 pb-4">
+      <header className="flex flex-wrap justify-between items-center gap-3 mb-6 max-w-2xl mx-auto border-b border-slate-800/80 pb-4">
         <h1 className="text-xl font-bold tracking-widest text-teal-400 flex items-center gap-2">
           VISTRAA AI
         </h1>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsStudioOpen(true)}
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-teal-500/40 text-teal-300 transition flex items-center gap-1.5"
+          >
+            <FolderHeart className="w-4 h-4" />
+            <span>My Studio</span>
+          </button>
+
           {currentUser ? (
             <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs">
               <UserCircle className="w-4 h-4 text-teal-400" />
@@ -135,7 +183,7 @@ export default function Home() {
           ) : (
             <button
               onClick={() => setIsAuthOpen(true)}
-              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 text-teal-300 transition flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 text-slate-200 transition flex items-center gap-1.5"
             >
               <UserCircle className="w-4 h-4" />
               <span>Sign In</span>
@@ -144,7 +192,7 @@ export default function Home() {
 
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative px-4 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-2"
+            className="relative px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5"
           >
             <ShoppingCart className="w-4 h-4 text-amber-400" />
             <span>Cart</span>
@@ -158,7 +206,7 @@ export default function Home() {
       </header>
 
       <div className="max-w-2xl mx-auto space-y-6">
-        {/* Card 1: Dynamic Product Catalog (T-Shirt, Hoodie, Saree + Size/Fabric) */}
+        {/* Card 1: Dynamic Product Catalog */}
         <ProductCatalog
           selectedProduct={selectedProduct}
           onSelectProduct={setSelectedProduct}
@@ -173,10 +221,27 @@ export default function Home() {
 
         {/* Card 2: AI Fabric Sentiment Engine */}
         <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl space-y-5">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-5 h-5 text-amber-400" />
-            <h2 className="text-base font-bold text-slate-100">AI Fabric Sentiment Engine</h2>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <h2 className="text-base font-bold text-slate-100">AI Fabric Sentiment Engine</h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveDesignToStudio}
+              className="px-3 py-1.5 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 text-teal-300 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>Save to Studio</span>
+            </button>
           </div>
+
+          {saveToast && (
+            <div className="p-2.5 rounded-xl bg-teal-500/15 border border-teal-500/40 text-teal-300 text-xs text-center font-medium">
+              {saveToast}
+            </div>
+          )}
 
           <form onSubmit={handleGeneratePattern} className="space-y-3">
             <div>
@@ -266,6 +331,13 @@ export default function Home() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         onAuthSuccess={(user) => setCurrentUser(user)}
+      />
+
+      <StudioDrawer
+        isOpen={isStudioOpen}
+        onClose={() => setIsStudioOpen(false)}
+        userEmail={currentUser?.email}
+        onLoadDesign={handleLoadDesign}
       />
 
       <CartDrawer
