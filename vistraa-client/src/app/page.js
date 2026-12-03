@@ -44,6 +44,7 @@ export default function Home() {
   const AI_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_AI_URL || 'https://vistraa-ai-service.onrender.com/api/v1';
 
   useEffect(() => {
+    fetch('https://vistraa-backend.onrender.com/api/v1/products').catch(() => {});
     const saved = localStorage.getItem('vistraa_user');
     if (saved) {
       try {

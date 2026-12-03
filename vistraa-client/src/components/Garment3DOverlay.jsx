@@ -318,7 +318,7 @@ export default function Garment3DOverlay({
   const [patternScale, setPatternScale] = useState(2.2);
   const [fabricOpacity, setFabricOpacity] = useState(0.92);
   // Positioned cleanly below chin/neck on upper chest by default!
-  const [verticalOffset, setVerticalOffset] = useState(-0.78);
+  const [verticalOffset, setVerticalOffset] = useState(-0.56);
   const [meshScaleMult, setMeshScaleMult] = useState(1.25);
 
   const meshType = selectedProduct?.meshType || 'tshirt';
@@ -432,11 +432,11 @@ export default function Garment3DOverlay({
                   const torsoHeight = Math.max(0.28, Math.abs(hipMidY - shoulderMidY));
 
                   // Anchor top collar (y = +0.36 of texture) right at shoulderMidY so head/face stay 100% uncovered
-                  const worldX = -(shoulderMidX - 0.5) * 3.1;
+                  const worldX = -(shoulderMidX - 0.5) * 3.0;
                   const shoulderWorldY = -(shoulderMidY - 0.5) * 2.35;
-                  const targetScaleX = Math.max(1.15, shoulderWidth * 4.2) * (meshScaleMult / 1.25);
-                  const targetScaleY = Math.max(1.15, torsoHeight * 3.2) * (meshScaleMult / 1.25);
-                  const worldY = shoulderWorldY - targetScaleY * 0.52;
+                  const targetScaleX = Math.max(1.25, shoulderWidth * 4.5) * (meshScaleMult / 1.25);
+                  const targetScaleY = Math.max(1.25, torsoHeight * 3.4) * (meshScaleMult / 1.25);
+                  const worldY = shoulderWorldY - targetScaleY * 0.34;
 
                   meshRef.current.position.x += (worldX - meshRef.current.position.x) * 0.35;
                   meshRef.current.position.y += (worldY - meshRef.current.position.y) * 0.35;
@@ -448,20 +448,22 @@ export default function Garment3DOverlay({
                     rightShoulder.x - leftShoulder.x
                   );
                   // Keep tilt gentle
-                  meshRef.current.rotation.z = Math.max(-0.35, Math.min(0.35, tilt));
+                  meshRef.current.rotation.z = Math.max(-0.22, Math.min(0.22, -tilt * 0.6));
                 }
               }
             });
           }
         } catch {}
 
+        let frameCounter = 0;
         const renderLoop = async () => {
           if (!isMounted) return;
+          frameCounter++;
           if (!poseDetectedRef.current && meshRef.current) {
             meshRef.current.position.y = verticalOffset;
             meshRef.current.scale.set(meshScaleMult, meshScaleMult, 1);
           }
-          if (poseInstance && video.readyState >= 2) {
+          if (poseInstance && video.readyState >= 2 && frameCounter % 3 === 0) {
             try {
               await poseInstance.send({ image: video });
             } catch {}

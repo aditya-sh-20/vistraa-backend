@@ -38,7 +38,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     try {
       if (isRegister) {
         try {
-          const data = await registerUser(fullName.trim(), normalizedEmail, password);
+          const data = await Promise.race([registerUser(fullName.trim(), normalizedEmail, password), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))]);
           saveLocalUser(normalizedEmail, fullName.trim(), password);
           const userObj = {
             fullName: data.fullName || fullName.trim(),
@@ -67,7 +67,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       } else {
         // STRICT SIGN IN: Must exist in backend OR local registered accounts
         try {
-          const data = await loginUser(normalizedEmail, password);
+          const data = await Promise.race([loginUser(normalizedEmail, password), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))]);
           const userObj = {
             fullName: data.fullName || normalizedEmail.split('@')[0],
             email: normalizedEmail,

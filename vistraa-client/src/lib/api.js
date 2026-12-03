@@ -4,7 +4,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://vistraa-backen
 
 const API = axios.create({
   baseURL: BASE_URL,
-  timeout: 12000,
+  timeout: 3500,
   headers: {
     'Content-Type': 'application/json',
   },
