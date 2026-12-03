@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Garment3DOverlay, { createTailoredGarmentDataUrl } from '../components/Garment3DOverlay';
+import Garment3DOverlay, { createTailoredGarmentDataUrl, resolveRichPaletteAndStyle } from '../components/Garment3DOverlay';
 import CartDrawer from '../components/CartDrawer';
 import AuthModal from '../components/AuthModal';
 import ProductCatalog from '../components/ProductCatalog';
@@ -71,17 +71,8 @@ export default function Home() {
   };
 
   const inferLocalMood = (raw) => {
-    const text = raw.toLowerCase();
-    if (text.includes('fire') || text.includes('energetic') || text.includes('sun') || text.includes('red') || text.includes('gold')) {
-      return { sentiment: 'ENERGETIC', palette: ['#FF5733', '#FFC300', '#DAF7A6'] };
-    }
-    if (text.includes('dark') || text.includes('mystery') || text.includes('purple') || text.includes('royal')) {
-      return { sentiment: 'MYSTERIOUS', palette: ['#4A0E17', '#7B2CBF', '#E0AAFF'] };
-    }
-    if (text.includes('forest') || text.includes('green') || text.includes('nature') || text.includes('emerald')) {
-      return { sentiment: 'SERENE', palette: ['#1B4332', '#2D6A4F', '#95D5B2'] };
-    }
-    return { sentiment: 'CALM', palette: ['#0077B6', '#00B4D8', '#90E0EF'] };
+    const res = resolveRichPaletteAndStyle(raw, null, 'CALM');
+    return { sentiment: res.sentiment, palette: res.palette };
   };
 
   const handleGeneratePattern = async (e) => {
@@ -105,10 +96,7 @@ export default function Home() {
         localFallback.sentiment
       ).toUpperCase();
 
-      const resolvedPalette =
-        Array.isArray(data.recommended_color_palette) && data.recommended_color_palette.length > 0
-          ? data.recommended_color_palette
-          : localFallback.palette;
+      const resolvedPalette = localFallback.palette;
 
       setDetectedSentiment(resolvedSentiment);
       setConfidence(Math.floor((data.confidence || 0.91) * 100));
