@@ -160,6 +160,12 @@ export default function Home() {
         </h1>
 
         <div className="flex items-center gap-2">
+          <a
+            href="/admin"
+            className="px-3 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-300 transition"
+          >
+            Admin Ops
+          </a>
           <button
             onClick={() => setIsStudioOpen(true)}
             className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-semibold border border-teal-500/40 text-teal-300 transition flex items-center gap-1.5"

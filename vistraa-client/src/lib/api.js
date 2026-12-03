@@ -63,4 +63,29 @@ export const generateFabricPattern = async (textPrompt) => {
   }
 };
 
+
+export const fetchAdminStats = async () => {
+  const response = await API.get('/admin/stats');
+  return response.data;
+};
+
+export const fetchAdminOrders = async () => {
+  const response = await API.get('/admin/orders');
+  return response.data;
+};
+
+export const updateAdminOrderStatus = async (orderId, status) => {
+  const response = await API.patch(`/admin/orders/${orderId}/status`, { status });
+  return response.data;
+};
+
+export const createAdminProduct = async (productPayload) => {
+  const response = await API.post('/admin/products', productPayload);
+  return response.data;
+};
+
+export const deleteAdminProduct = async (productId) => {
+  await API.delete(`/admin/products/${productId}`);
+};
+
 export default API;
