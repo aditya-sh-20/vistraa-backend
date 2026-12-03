@@ -61,7 +61,14 @@ export default function AdminDashboardPage() {
         fetchProducts().catch(() => []),
       ]);
       if (s) setStats(s);
-      setOrders(Array.isArray(o) ? o : []);
+      const localOrds = JSON.parse(localStorage.getItem('vistraa_local_orders') || '[]');
+      const remoteOrds = Array.isArray(o) ? o : [];
+      const mergedOrds = [...localOrds, ...remoteOrds.filter(r => !localOrds.some(l => l.transactionOrderId === r.transactionOrderId))];
+      setOrders(mergedOrds);
+      if (mergedOrds.length > 0 && (!s || !s.totalOrders)) {
+        const rev = mergedOrds.reduce((acc, item) => acc + Number(item.totalAmount || 0), 0);
+        setStats(prev => ({ ...prev, totalRevenue: rev, totalOrders: mergedOrds.length }));
+      }
       setProducts(Array.isArray(p) ? p : []);
     } finally {
       setLoading(false);

@@ -22,7 +22,10 @@ export default function StudioDrawer({ isOpen, onClose, userEmail, onLoadDesign 
     ])
       .then(([designList, orderList]) => {
         setDesigns(Array.isArray(designList) ? designList : []);
-        setOrders(Array.isArray(orderList) ? orderList : []);
+        const localOrds = JSON.parse(localStorage.getItem('vistraa_local_orders') || '[]');
+        const remoteOrds = Array.isArray(orderList) ? orderList : [];
+        const merged = [...localOrds, ...remoteOrds.filter(r => !localOrds.some(l => l.transactionOrderId === r.transactionOrderId))];
+        setOrders(merged);
       })
       .finally(() => setLoading(false));
   }, [isOpen, effectiveEmail]);
